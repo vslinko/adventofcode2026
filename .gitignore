@@ -1,0 +1,5 @@
+/inputs/
+/outputs/
+/target/
+/aoc_session.txt
+/js/**/input.txt
