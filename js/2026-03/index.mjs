@@ -62,9 +62,49 @@ function part2(input) {
     .split("\n")
     .map((line) => line.trim());
 
-  assert(lines.length > 0);
+  let maxY = lines.length;
+  let maxX = lines[0].length;
+
+  const dots = [];
+  function hasDot(x, y) {
+    if (x < 0 || y < 0 || x >= maxX || y >= maxY) return false;
+    return lines[y][x] === "#";
+  }
+
+  for (let y = 0; y < maxY; y++) {
+    for (let x = 0; x < maxX; x++) {
+      if (hasDot(x, y)) {
+        dots.push({ x, y });
+      }
+    }
+  }
 
   let solution = 0;
+
+  for (const leftTop of dots) {
+    const rightTopCandidates = dots.filter(
+      (d) => d.x > leftTop.x && d.y >= leftTop.y,
+    );
+    for (const rightTop of rightTopCandidates) {
+      const dx = rightTop.x - leftTop.x;
+      const dy = rightTop.y - leftTop.y;
+      const rightBottom = {
+        x: rightTop.x - dy,
+        y: rightTop.y + dx,
+      };
+      if (!hasDot(rightBottom.x, rightBottom.y)) {
+        continue;
+      }
+      const leftBottom = {
+        x: rightBottom.x - dx,
+        y: rightBottom.y - dy,
+      };
+      if (!hasDot(leftBottom.x, leftBottom.y)) {
+        continue;
+      }
+      solution++;
+    }
+  }
 
   return solution;
 }
