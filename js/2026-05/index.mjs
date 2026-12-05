@@ -1,4 +1,3 @@
-import assert from "node:assert";
 import { run } from "../lib.mjs";
 
 const config = {
@@ -11,27 +10,28 @@ const config = {
   expectedTestAnswer1: 4268,
 
   // testInput2: ``,
-  expectedTestAnswer2: null,
+  expectedTestAnswer2: 35332647,
 };
 
 function* combinations(arr, prefix = []) {
-    if (prefix.length) yield prefix;
-    if (prefix.length >= 3) return;
+  if (prefix.length) yield prefix;
+  if (prefix.length >= 3) return;
 
-    for (const item of arr) {
-        yield* combinations(arr, [...prefix, item]);
-    }
+  for (const item of arr) {
+    yield* combinations(arr, [...prefix, item]);
+  }
 }
 
-function part1(input) {
-  const buttons = input
+function parseButtons(input) {
+  return input
     .trim()
     .split(" ")
     .map((line) => line.trim().slice(1, -1))
     .map((s) => {
       if (s === "oct") {
         return function oct(ctx) {
-          ctx.v = Number(ctx.v.toString(8));
+          let n = Number(ctx.v.toString(8));
+          if (n <= 9999) ctx.v = n;
         };
       }
 
@@ -43,7 +43,8 @@ function part1(input) {
 
       if (s[0] === "*") {
         return function mul(ctx) {
-          ctx.v *= Number(s.slice(1));
+          let n = ctx.v * Number(s.slice(1));
+          if (n <= 9999) ctx.v = n;
         };
       }
 
@@ -61,6 +62,7 @@ function part1(input) {
       }
 
       return function append(ctx) {
+        if (ctx.v >= 1000) return;
         if (ctx.v === 0) {
           ctx.v = Number(s);
         } else {
@@ -69,7 +71,10 @@ function part1(input) {
         }
       };
     });
+}
 
+function part1(input) {
+  const buttons = parseButtons(input);
   const ctx = { v: 0 };
   const results = new Set();
   for (let threeButtons of combinations(buttons)) {
@@ -84,16 +89,24 @@ function part1(input) {
 }
 
 function part2(input) {
-  const lines = input
-    .trim()
-    .split("\n")
-    .map((line) => line.trim());
+  const buttons = parseButtons(input);
+  const results = new Set();
 
-  assert(lines.length > 0);
+  function r(ctx) {
+    if (results.has(ctx.v)) return;
+    results.add(ctx.v);
 
-  let solution = 0;
+    const v = ctx.v;
+    for (const button of buttons) {
+      button(ctx);
+      r(ctx);
+      ctx.v = v;
+    }
+  }
 
-  return solution;
+  r({ v: 0 });
+
+  return Array.from(results).reduce((a, b) => a + b);
 }
 
 await run(config, part1, part2);
